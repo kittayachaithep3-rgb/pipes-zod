@@ -1,114 +1,76 @@
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (ค่าเริ่มต้น page=1 limit=10) ต้องได้รหัส 200
-GET {{host}}/equipments
+### สำเร็จ
+GET {{host}}/equipments?type=laptop&status=available&page=1&limit=3
 
-### อ่านหน้าแรก หน้าละ 3 รายการ ต้องได้รหัส 200 meta.totalPages = 4
-GET {{host}}/equipments?page=1&limit=3
-
-### กรองด้วย type อย่างเดียว ต้องได้รหัส 200 (รหัส 3, 7, 10)
-GET {{host}}/equipments?type=sensor
-
-### กรองด้วย type และ status พร้อมกัน ต้องได้รหัส 200 (รหัส 9 เท่านั้น)
-GET {{host}}/equipments?type=laptop&status=borrowed
-
-### ค้นหาจากชื่อ ไม่แยกตัวพิมพ์ใหญ่เล็ก ต้องได้รหัส 200 (รหัส 1)
-GET {{host}}/equipments/search?q=CANON
-
-### อ่านรายตัว ต้องได้รหัส 200
+###
 GET {{host}}/equipments/3
 
-### สร้างรายการใหม่ ต้องได้รหัส 201 และได้ id = 11 (ถ้าเพิ่งสั่งเซิร์ฟเวอร์ใหม่)
+###
 POST {{host}}/equipments
 Content-Type: application/json
 
-{
-  "name": "กล้อง GoPro Hero 12",
-  "type": "camera",
-  "status": "available",
-  "pricePerDay": 200,
-  "year": 2566
-}
+{"name":"กล้อง Fuji X-T30","type":"camera","status":"available","pricePerDay":350,"year":2566}
 
-### แก้ราคาอุปกรณ์รหัส 3 ต้องได้รหัส 200 เขตข้อมูลอื่นคงเดิม
+###
 PATCH {{host}}/equipments/3
 Content-Type: application/json
 
-{ "pricePerDay": 35 }
+{"pricePerDay":25}
 
-### ลบอุปกรณ์รหัส 11 (ที่เพิ่งสร้างด้านบน) ต้องได้รหัส 204 และไม่มีส่วนเนื้อหา
-DELETE {{host}}/equipments/11
+###
+DELETE {{host}}/equipments/3
 
-### ---------- กรณีที่จงใจส่งผิด ----------
-
-### [ผิด 1] type ไม่อยู่ในรายการ ต้องได้รหัส 400
-GET {{host}}/equipments?type=tv
-
-### [ผิด 2] limit เกินเพดาน 50 ต้องได้รหัส 400
-GET {{host}}/equipments?limit=100
-
-### [ผิด 3] page เป็น 0 ต้องได้รหัส 400
+### ผิด 1: page = 0
 GET {{host}}/equipments?page=0
 
-### [ผิด 4] ไม่ส่งคำค้น q ต้องได้รหัส 400
-GET {{host}}/equipments/search
+### ผิด 2: limit เกิน 50
+GET {{host}}/equipments?limit=100
 
-### [ผิด 5] รหัสในเส้นทางไม่ใช่ตัวเลข ต้องได้รหัส 400
-GET {{host}}/equipments/abc
+### ผิด 3: type ไม่มีในรายการ
+GET {{host}}/equipments?type=drone
 
-### [ผิด 6] POST ด้วย pricePerDay เกิน 5000 ต้องได้รหัส 400
+### ผิด 4: status ไม่มีในรายการ
+GET {{host}}/equipments?status=lost
+
+### ผิด 5: ไม่ส่ง name และ pricePerDay ติดลบ
 POST {{host}}/equipments
 Content-Type: application/json
 
-{
-  "name": "กล้องราคาแพง",
-  "type": "camera",
-  "status": "available",
-  "pricePerDay": 9999,
-  "year": 2566
-}
+{"type":"camera","status":"available","pricePerDay":-5,"year":2566}
 
-### [ผิด 7] POST ด้วย status ที่ไม่มีในรายการ ต้องได้รหัส 400
+### ผิด 6: status repair แต่ pricePerDay ไม่เป็น 0
 POST {{host}}/equipments
 Content-Type: application/json
 
-{
-  "name": "โน้ตบุ๊กหาย",
-  "type": "laptop",
-  "status": "lost",
-  "pricePerDay": 200,
-  "year": 2566
-}
+{"name":"โปรเจกเตอร์ตัวใหม่","type":"projector","status":"repair","pricePerDay":100,"year":2566}
 
-### [ผิด 8] POST ด้วย year ต่ำกว่า 2550 ต้องได้รหัส 400
+### ผิด 7: year นอกช่วง
 POST {{host}}/equipments
 Content-Type: application/json
 
-{
-  "name": "เครื่องเก่ามาก",
-  "type": "projector",
-  "status": "repair",
-  "pricePerDay": 100,
-  "year": 2500
-}
+{"name":"เซนเซอร์","type":"sensor","status":"available","pricePerDay":20,"year":2600}
 
-### [ผิด 9] PATCH ส่ง Body ว่าง ต้องได้รหัส 400
+### ผิด 8: PATCH body ว่าง
 PATCH {{host}}/equipments/3
 Content-Type: application/json
 
 {}
 
-### [ไม่พบ 1] อ่านรายการที่ไม่มี ต้องได้รหัส 404
-GET {{host}}/equipments/99
-
-### [ไม่พบ 2] แก้รายการที่ไม่มี ต้องได้รหัส 404
-PATCH {{host}}/equipments/99
+### ผิด 9: PATCH ส่ง id (strict)
+PATCH {{host}}/equipments/3
 Content-Type: application/json
 
-{ "status": "repair" }
+{"id":99}
 
-### [ไม่พบ 3] ลบรายการที่ไม่มี ต้องได้รหัส 404
-DELETE {{host}}/equipments/99
+### ผิด 10: id ไม่ใช่ตัวเลข
+GET {{host}}/equipments/abc
 
-### [ไม่ระบุเวอร์ชัน] ต้องได้รหัส 404 เพราะไม่มี /v1
-GET http://localhost:3000/equipments/3
+### 404: ไม่พบรายการ
+GET {{host}}/equipments/99
+
+### Mass assignment: id ถูกตัดทิ้ง ได้ id 11
+POST {{host}}/equipments
+Content-Type: application/json
+
+{"id":1,"name":"ไมโครโฟน","type":"sensor","status":"available","pricePerDay":40,"year":2567}

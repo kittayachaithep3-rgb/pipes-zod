@@ -1,117 +1,82 @@
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (ค่าเริ่มต้น page=1 limit=10) ต้องได้รหัส 200
-GET {{host}}/menus
+### สำเร็จ
+GET {{host}}/menus?maxPrice=100&page=1&limit=5
 
-### อ่านหน้าที่ 2 หน้าละ 4 รายการ ต้องได้รหัส 200 (รหัส 5 ถึง 8)
-GET {{host}}/menus?page=2&limit=4
+###
+GET {{host}}/menus/search?q=ข้าว
 
-### กรองด้วย maxPrice อย่างเดียว ต้องได้รหัส 200 (รหัส 6, 7, 8)
-GET {{host}}/menus?maxPrice=30
-
-### กรองด้วย shop และ maxPrice พร้อมกัน ต้องได้รหัส 200 (รหัส 3 และ 5)
-GET {{host}}/menus?shop=ร้านลุงสม&maxPrice=55
-
-### ค้นหาจากชื่ออาหาร ต้องได้รหัส 200 (รหัส 6 ชาเย็น)
-GET {{host}}/menus/search?q=ชา
-
-### ค้นหาจากชื่อร้าน ต้องได้รหัส 200 (รหัส 3, 4, 5)
-GET {{host}}/menus/search?q=ลุงสม
-
-### อ่านรายตัว ต้องได้รหัส 200
+###
 GET {{host}}/menus/1
 
-### สร้างเมนูใหม่ ต้องได้รหัส 201 และได้ id = 11 (ถ้าเพิ่งสั่งเซิร์ฟเวอร์ใหม่)
+###
 POST {{host}}/menus
 Content-Type: application/json
 
-{
-  "name": "ส้มตำปูปลาร้า",
-  "shop": "ร้านป้าแดง",
-  "category": "rice",
-  "price": 40,
-  "spicyLevel": 4
-}
+{"name":"ผัดกะเพรา","shop":"ร้านป้าแดง","category":"rice","price":60,"spicyLevel":3}
 
-### แก้ราคาเมนูรหัส 1 ต้องได้รหัส 200 เขตข้อมูลอื่นคงเดิม
+###
 PATCH {{host}}/menus/1
 Content-Type: application/json
 
-{ "price": 55 }
+{"price":65}
 
-### ลบเมนูรหัส 11 (ที่เพิ่งสร้างด้านบน) ต้องได้รหัส 204 และไม่มีส่วนเนื้อหา
-DELETE {{host}}/menus/11
+###
+DELETE {{host}}/menus/1
 
-### ---------- กรณีที่จงใจส่งผิด ----------
+### ผิด 1: page = 0
+GET {{host}}/menus?page=0
 
-### [ผิด 1] maxPrice ไม่ใช่ตัวเลข ต้องได้รหัส 400
+### ผิด 2: limit เกิน 50
+GET {{host}}/menus?limit=100
+
+### ผิด 3: maxPrice ติดลบ
+GET {{host}}/menus?maxPrice=-1
+
+### ผิด 4: maxPrice ไม่ใช่ตัวเลข
 GET {{host}}/menus?maxPrice=abc
 
-### [ผิด 2] maxPrice ติดลบ ต้องได้รหัส 400
-GET {{host}}/menus?maxPrice=-5
+### ผิด 5: search ไม่ส่ง q (ค่าว่างหลัง trim)
+GET {{host}}/menus/search?q=
 
-### [ผิด 3] maxPrice เป็นทศนิยม ต้องได้รหัส 400
-GET {{host}}/menus?maxPrice=49.5
-
-### [ผิด 4] limit เกินเพดาน 50 ต้องได้รหัส 400
-GET {{host}}/menus?limit=51
-
-### [ผิด 5] ไม่ส่งคำค้น q ต้องได้รหัส 400
-GET {{host}}/menus/search
-
-### [ผิด 6] POST ด้วย price ต่ำกว่า 10 ต้องได้รหัส 400
+### ผิด 6: drink แต่ spicyLevel ไม่เป็น 0
 POST {{host}}/menus
 Content-Type: application/json
 
-{
-  "name": "ข้าวฟรี",
-  "shop": "ร้านป้าแดง",
-  "category": "rice",
-  "price": 5,
-  "spicyLevel": 0
-}
+{"name":"ชาเย็น","shop":"ร้านป้าแดง","category":"drink","price":30,"spicyLevel":2}
 
-### [ผิด 7] POST ด้วย category ที่ไม่มีในรายการ ต้องได้รหัส 400
+### ผิด 7: price ต่ำกว่า 10 และ spicyLevel เกิน 5
 POST {{host}}/menus
 Content-Type: application/json
 
-{
-  "name": "พิซซ่า",
-  "shop": "ร้านป้าแดง",
-  "category": "pizza",
-  "price": 199,
-  "spicyLevel": 0
-}
+{"name":"ข้าวมันไก่","shop":"ร้านลุงชัย","category":"rice","price":5,"spicyLevel":9}
 
-### [ผิด 8] POST ด้วย spicyLevel เกิน 5 ต้องได้รหัส 400
+### ผิด 8: ไม่ส่ง shop และ price เป็นข้อความ
 POST {{host}}/menus
 Content-Type: application/json
 
-{
-  "name": "ผัดเผ็ดมาก",
-  "shop": "ร้านลุงสม",
-  "category": "rice",
-  "price": 60,
-  "spicyLevel": 10
-}
+{"name":"ส้มตำ","category":"rice","price":"สามสิบ","spicyLevel":4}
 
-### [ผิด 9] PATCH ส่ง price เป็นข้อความ ต้องได้รหัส 400
+### ผิด 9: PATCH body ว่าง
 PATCH {{host}}/menus/1
 Content-Type: application/json
 
-{ "price": "ห้าสิบ" }
+{}
 
-### [ไม่พบ 1] อ่านรายการที่ไม่มี ต้องได้รหัส 404
-GET {{host}}/menus/99
-
-### [ไม่พบ 2] แก้รายการที่ไม่มี ต้องได้รหัส 404
-PATCH {{host}}/menus/99
+### ผิด 10: PATCH ส่ง id (strict)
+PATCH {{host}}/menus/1
 Content-Type: application/json
 
-{ "price": 50 }
+{"id":99}
 
-### [ไม่พบ 3] ลบรายการที่ไม่มี ต้องได้รหัส 404
-DELETE {{host}}/menus/99
+### ผิด 11: id ไม่ใช่ตัวเลข
+GET {{host}}/menus/abc
 
-### [ไม่ระบุเวอร์ชัน] ต้องได้รหัส 404 เพราะไม่มี /v1
-GET http://localhost:3000/menus/1
+### 404: ไม่พบรายการ
+GET {{host}}/menus/99
+
+### Mass assignment: id ถูกตัดทิ้ง
+POST {{host}}/menus
+Content-Type: application/json
+
+{"id":1,"name":"ไอศกรีม","shop":"ร้านหวาน","category":"dessert","price":40,"spicyLevel":0}

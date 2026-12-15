@@ -1,126 +1,97 @@
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (ค่าเริ่มต้น page=1 limit=10) ต้องได้รหัส 200
-GET {{host}}/bookings
+### สำเร็จ
+GET {{host}}/bookings?room=R301&date=2026-12-09&page=1&limit=3
 
-### อ่านหน้าแรก หน้าละ 4 รายการ ต้องได้รหัส 200 meta.totalPages = 3
-GET {{host}}/bookings?page=1&limit=4
+###
+GET {{host}}/bookings/1
 
-### กรองด้วย room อย่างเดียว ต้องได้รหัส 200 (รหัส 1, 2, 6, 10)
-GET {{host}}/bookings?room=R301
-
-### กรองด้วย room และ date พร้อมกัน ต้องได้รหัส 200 (รหัส 1 และ 2)
-GET {{host}}/bookings?room=R301&date=2026-12-09
-
-### ค้นหาจากชื่อผู้จอง ต้องได้รหัส 200 (รหัส 1, 3, 9)
-GET {{host}}/bookings/search?q=สมชาย
-
-### อ่านรายตัว ต้องได้รหัส 200
-GET {{host}}/bookings/4
-
-### สร้างการจองใหม่ ต้องได้รหัส 201 และได้ id = 11 (ถ้าเพิ่งสั่งเซิร์ฟเวอร์ใหม่)
+###
 POST {{host}}/bookings
 Content-Type: application/json
 
-{
-  "room": "R302",
-  "bookedBy": "มานี มีสุข",
-  "date": "2026-12-15",
-  "startHour": 9,
-  "hours": 2
-}
+{"room":"R302","bookedBy":"สมชาย ใจดี","date":"2026-12-15","startHour":9,"hours":2}
 
-### แก้จำนวนชั่วโมงของการจองรหัส 4 ต้องได้รหัส 200 เขตข้อมูลอื่นคงเดิม
-PATCH {{host}}/bookings/4
+###
+PATCH {{host}}/bookings/1
 Content-Type: application/json
 
-{ "hours": 2 }
+{"hours":3}
 
-### ลบการจองรหัส 11 (ที่เพิ่งสร้างด้านบน) ต้องได้รหัส 204 และไม่มีส่วนเนื้อหา
-DELETE {{host}}/bookings/11
+###
+DELETE {{host}}/bookings/1
 
-### ---------- กรณีที่จงใจส่งผิด ----------
+### ผิด 1: วันที่ไม่มีจริงในปฏิทิน
+POST {{host}}/bookings
+Content-Type: application/json
 
-### [ผิด 1] date ไม่ตรงรูปแบบ YYYY-MM-DD ต้องได้รหัส 400
-GET {{host}}/bookings?date=09-12-2026
+{"room":"R301","bookedBy":"สมชาย ใจดี","date":"2026-02-31","startHour":9,"hours":2}
 
-### [ผิด 2] date ไม่ใช่วันที่ที่มีอยู่จริง ต้องได้รหัส 400
-GET {{host}}/bookings?date=2026-02-30
+### ผิด 2: รูปแบบวันที่ผิด
+POST {{host}}/bookings
+Content-Type: application/json
 
-### [ผิด 3] room ไม่อยู่ในรายการ ต้องได้รหัส 400
+{"room":"R301","bookedBy":"สมชาย ใจดี","date":"26-1-1","startHour":9,"hours":2}
+
+### ผิด 3: เวลาสิ้นสุดเกิน 20 (18 + 4 = 22)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{"room":"R302","bookedBy":"วิภา สุขสวัสดิ์","date":"2026-12-15","startHour":18,"hours":4}
+
+### ผิด 4: ห้องไม่มีในรายการ
+POST {{host}}/bookings
+Content-Type: application/json
+
+{"room":"R999","bookedBy":"สมชาย ใจดี","date":"2026-12-15","startHour":9,"hours":2}
+
+### ผิด 5: startHour ต่ำกว่า 8 และ hours เป็น 0
+POST {{host}}/bookings
+Content-Type: application/json
+
+{"room":"R401","bookedBy":"สมชาย ใจดี","date":"2026-12-15","startHour":6,"hours":0}
+
+### ผิด 6: ไม่ส่ง bookedBy
+POST {{host}}/bookings
+Content-Type: application/json
+
+{"room":"R401","date":"2026-12-15","startHour":9,"hours":2}
+
+### ผิด 7: Query date ไม่มีจริง
+GET {{host}}/bookings?date=2026-13-01
+
+### ผิด 8: Query page = 0
+GET {{host}}/bookings?page=0
+
+### ผิด 9: Query room ไม่มีในรายการ
 GET {{host}}/bookings?room=R999
 
-### [ผิด 4] limit เกินเพดาน 50 ต้องได้รหัส 400
-GET {{host}}/bookings?limit=100
-
-### [ผิด 5] ไม่ส่งคำค้น q ต้องได้รหัส 400
-GET {{host}}/bookings/search
-
-### [ผิด 6] POST ด้วย date รูปแบบผิด ต้องได้รหัส 400
-POST {{host}}/bookings
+### ผิด 10: PATCH body ว่าง
+PATCH {{host}}/bookings/1
 Content-Type: application/json
 
-{
-  "room": "R302",
-  "bookedBy": "มานี มีสุข",
-  "date": "15/12/2026",
-  "startHour": 9,
-  "hours": 2
-}
+{}
 
-### [ผิด 7] POST ด้วย startHour เกินช่วง 8 ถึง 18 ต้องได้รหัส 400
-POST {{host}}/bookings
+### ผิด 11: PATCH ส่ง id (strict)
+PATCH {{host}}/bookings/1
 Content-Type: application/json
 
-{
-  "room": "R302",
-  "bookedBy": "มานี มีสุข",
-  "date": "2026-12-15",
-  "startHour": 22,
-  "hours": 2
-}
+{"id":99}
 
-### [ผิด 8] POST ด้วย hours เกิน 4 ต้องได้รหัส 400
-POST {{host}}/bookings
+### ผิด 12: PATCH ส่ง startHour + hours รวมเกิน 20
+PATCH {{host}}/bookings/1
 Content-Type: application/json
 
-{
-  "room": "R302",
-  "bookedBy": "มานี มีสุข",
-  "date": "2026-12-15",
-  "startHour": 9,
-  "hours": 8
-}
+{"startHour":18,"hours":4}
 
-### [ผิด 9] POST ด้วย room ที่ไม่มีในรายการ ต้องได้รหัส 400
-POST {{host}}/bookings
-Content-Type: application/json
+### ผิด 13: id ไม่ใช่ตัวเลข
+GET {{host}}/bookings/abc
 
-{
-  "room": "R101",
-  "bookedBy": "มานี มีสุข",
-  "date": "2026-12-15",
-  "startHour": 9,
-  "hours": 2
-}
-
-### [ผิด 10] PATCH ด้วย startHour ต่ำกว่า 8 ต้องได้รหัส 400
-PATCH {{host}}/bookings/4
-Content-Type: application/json
-
-{ "startHour": 5 }
-
-### [ไม่พบ 1] อ่านรายการที่ไม่มี ต้องได้รหัส 404
+### 404: ไม่พบรายการ
 GET {{host}}/bookings/99
 
-### [ไม่พบ 2] แก้รายการที่ไม่มี ต้องได้รหัส 404
-PATCH {{host}}/bookings/99
+### Mass assignment: id ถูกตัดทิ้ง ได้ id 11
+POST {{host}}/bookings
 Content-Type: application/json
 
-{ "hours": 1 }
-
-### [ไม่พบ 3] ลบรายการที่ไม่มี ต้องได้รหัส 404
-DELETE {{host}}/bookings/99
-
-### [ไม่ระบุเวอร์ชัน] ต้องได้รหัส 404 เพราะไม่มี /v1
-GET http://localhost:3000/bookings/4
+{"id":1,"room":"R402","bookedBy":"สมชาย ใจดี","date":"2026-12-15","startHour":10,"hours":2}

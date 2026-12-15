@@ -10,65 +10,54 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  checkDate,
-  optionalEnumQuery,
-  parsePagination,
-  requireSearchTerm,
-} from '../common/validate.js';
-import { ROOMS } from './bookings.data.js';
 import { BookingsService } from './bookings.service.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import {
-  validateCreateBooking,
-  validateUpdateBooking,
-} from './bookings.validation.js';
+  CreateBookingSchema,
+  UpdateBookingSchema,
+  QueryBookingsSchema,
+  type CreateBookingDto,
+  type UpdateBookingDto,
+  type QueryBookingsDto,
+} from './schemas/booking.schema.js';
 
 @Controller({ path: 'bookings', version: '1' })
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
-  // 1) GET /v1/bookings?room=&date=&page=&limit=
+  // GET /v1/bookings?room=&date=&page=&limit=
   @Get()
   findAll(
-    @Query('room') room?: string,
-    @Query('date') date?: string,
-    @Query('page') page = '1',
-    @Query('limit') limit = '10',
+    @Query(new ZodValidationPipe(QueryBookingsSchema)) query: QueryBookingsDto,
   ) {
-    const { pageNumber, limitNumber } = parsePagination(page, limit);
     return this.bookingsService.findAll(
-      optionalEnumQuery(room, 'room', ROOMS),
-      date === undefined ? undefined : checkDate(date, 'date'),
-      pageNumber,
-      limitNumber,
+      query.room,
+      query.date,
+      query.page,
+      query.limit,
     );
   }
 
-  // 2) GET /v1/bookings/search?q=   (ต้องอยู่ก่อน :id เสมอ)
-  @Get('search')
-  search(@Query('q') q?: string) {
-    return { data: this.bookingsService.search(requireSearchTerm(q)) };
-  }
-
-  // 3) GET /v1/bookings/:id
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.bookingsService.findOne(id);
   }
 
-  // 4) POST /v1/bookings  -> 201
   @Post()
-  create(@Body() body: unknown) {
-    return this.bookingsService.create(validateCreateBooking(body));
+  create(
+    @Body(new ZodValidationPipe(CreateBookingSchema)) dto: CreateBookingDto,
+  ) {
+    return this.bookingsService.create(dto);
   }
 
-  // 5) PATCH /v1/bookings/:id  -> 200
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown) {
-    return this.bookingsService.update(id, validateUpdateBooking(body));
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ZodValidationPipe(UpdateBookingSchema)) dto: UpdateBookingDto,
+  ) {
+    return this.bookingsService.update(id, dto);
   }
 
-  // 6) DELETE /v1/bookings/:id  -> 204
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('id', ParseIntPipe) id: number): void {
